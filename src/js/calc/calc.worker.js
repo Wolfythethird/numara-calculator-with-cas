@@ -1,4 +1,5 @@
 import { clearEvaluationCache, formulajsKeys, runCalculation, validateUdf, validateUdu } from '../core/evaluator.js'
+import { prepareCasLines, renderSolvedEquation } from './cas.js'
 
 const sendToMain = self.postMessage.bind(self)
 const addWorkerListener = self.addEventListener.bind(self)
@@ -60,9 +61,10 @@ addWorkerListener('message', (event) => {
 
     try {
       let lastProgressPost = 0
+      const { lines: calcLines, solvedLines } = prepareCasLines(lines)
       const result = runCalculation({
         activePage,
-        lines,
+        lines: calcLines,
         pages,
         settings,
         currencies,
@@ -86,6 +88,10 @@ addWorkerListener('message', (event) => {
               }
             }
       })
+
+      for (const [lineIndex, solution] of solvedLines) {
+        result.answers[lineIndex] = renderSolvedEquation(solution)
+      }
 
       sendToMain({
         type: 'calcResult',
